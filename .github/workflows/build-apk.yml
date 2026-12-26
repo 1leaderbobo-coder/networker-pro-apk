@@ -15,6 +15,8 @@ jobs:
           java-version: '17'
 
       - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Create Android WebView project
         run: |
