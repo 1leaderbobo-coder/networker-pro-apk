@@ -14,9 +14,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses || true
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          mkdir -p "$SDK_ROOT/licenses"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses || true
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses || true
 
       - name: Create Android WebView project
         run: |
@@ -88,47 +91,33 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
-          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
 
           public class MainActivity extends Activity {
-            private WebView webView;
-
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
-              webView = new WebView(this);
-              setContentView(webView);
-
+              WebView webView = new WebView(this);
               WebSettings settings = webView.getSettings();
               settings.setJavaScriptEnabled(true);
               settings.setDomStorageEnabled(true);
-              settings.setDatabaseEnabled(true);
-              settings.setMediaPlaybackRequiresUserGesture(false);
-
               webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient(new WebChromeClient());
               webView.loadUrl("https://networker-pro.ai.studio");
-            }
-
-            @Override
-            public void onBackPressed() {
-              if (webView != null && webView.canGoBack()) {
-                webView.goBack();
-              } else {
-                super.onBackPressed();
-              }
+              setContentView(webView);
             }
           }
           EOF
 
-      - name: Build debug APK
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: networker-pro-apk
+          name: networker-pro-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
